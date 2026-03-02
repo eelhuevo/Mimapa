@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rastreo en Tiempo Real</title>
+    <!-- Incluye Mapbox GL JS (CSS y JS) -->
+    <link href="https://api.mapbox.com/mapbox-gl-js/v2.14.1/mapbox-gl.css" rel="stylesheet" />
+    <script src="https://api.mapbox.com/mapbox-gl-js/v2.14.1/mapbox-gl.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+        }
+
+        #map {
+            width: 100%;
+            height: 100vh;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Contenedor del mapa -->
+    <div id="map"></div>
+
+    <!-- Script principal, usando módulos para importar Firebase -->
+    <script type="module">
+        // Importar las funciones necesarias desde Firebase
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+        import { getAnalytics } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-analytics.js";
+        import { getDatabase, ref, onChildAdded } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
+        
+        // Configuración de Firebase
+        const firebaseConfig = {
+            apiKey: "AIzaSyBwO9gehR9ZOoILxh5VgiR4g1aeK2-_WCY",
+            authDomain: "mapa-fcfc6.firebaseapp.com",
+            databaseURL: "https://mapa-fcfc6-default-rtdb.firebaseio.com",
+            projectId: "mapa-fcfc6",
+            storageBucket: "mapa-fcfc6.firebasestorage.app",
+            messagingSenderId: "651178854210",
+            appId: "1:651178854210:web:da32fbdaeb29606a046adb"
+        };
+
+        // Inicializar Firebase y sus servicios
+        const app = initializeApp(firebaseConfig);
+        const analytics = getAnalytics(app);
+        const database = getDatabase(app);
+
+        // Configura Mapbox con tu Access Token
+        const mapboxToken = 'pk.eyJ1IjoiZWxodWV2byIsImEiOiJjbW02eW1ubGEwMWd3MnFweW44eHp2MnB0In0.9Yf7NwqWnL3Mo7YRDRASIQ';
+        mapboxgl.accessToken = mapboxToken;
+
+        // Crea el mapa de Mapbox
+        const map = new mapboxgl.Map({
+            container: 'map', // ID del contenedor definido en HTML
+            style: 'mapbox://styles/mapbox/streets-v11', // Estilo del mapa
+            center: [-99.1332, 19.4326], // Coordenadas iniciales (longitud, latitud)
+            zoom: 13 // Nivel de zoom inicial
+        });
+
+        // Crea un marcador inicial en [0,0]
+        const marker = new mapboxgl.Marker()
+            .setLngLat([-99.1332, 19.4326])
+            .addTo(map);
+
+        // Obtén la referencia a la ruta de la base de datos donde se actualizan las ubicaciones
+        // En este ejemplo se utiliza 'locations/user_123'
+        const ubicacionRef = ref(database, 'ubicaciones');
+
+        // Escucha en tiempo real los cambios en la base de datos
+        onChildAdded(ubicacionRef, (snapshot) => {
+            const data = snapshot.val();
+            console.log("Datos recibidos:", data);
+            if (data && data.latitud && data.longitud) {
+                // Extrae las coordenadas
+                const { latitud, longitud } = data;
+                if (latitud && longitud) {
+                    // Actualiza la posición del marcador
+                    marker.setLngLat([longitud, latitud]);
+                    // Centra el mapa en la nueva ubicación
+                    map.setCenter([longitud, latitud]);
+
+                    console.log("Mapa actualizado a:", latitud, longitud);
+                } else {
+                    console.error("Las coordenadas son inválidas en Firebase.");
+                }
+            } else {
+                console.warn("No se recibieron datos válidos de Firebase.");
+            }
+        });
+    </script>
+</body>
+
+</html>
